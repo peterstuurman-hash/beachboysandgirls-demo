@@ -550,7 +550,8 @@ $('i-vriend').addEventListener('input', knopTekst);
 $('stuur').onclick = () => { voegToe($('i-vriend').value); };
 $('samen').querySelector('form').onsubmit = e => {
   e.preventDefault();
-  if ($('i-vriend').value.trim() && !voegToe($('i-vriend').value)) return;   // een getypte naam gaat mee
+  if (nieuw().length >= MAX_SAMEN) { $('i-vriend').value = ''; fout('samen', ''); }     // vol: een naam die nog in het veld staat vervalt
+  else if ($('i-vriend').value.trim() && !voegToe($('i-vriend').value)) return;        // een getypte naam gaat mee
   st.verstuurd = true;          // hier gaat de aanmelding straks weg; de demo verstuurt niets
   document.activeElement.blur();
   tril(60);
