@@ -71,7 +71,7 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 
 /* Start */
 #start{justify-content:space-between;padding-top:calc(76px + env(safe-area-inset-top));text-align:center}
-.logo{display:block;margin:0 auto;height:clamp(84px,24vw,130px);filter:brightness(0) invert(1) drop-shadow(0 2px 10px #0006)}
+.logo{display:block;margin:0 auto;height:clamp(110px,34vw,170px);filter:brightness(0) invert(1) drop-shadow(0 2px 10px #0006)}
 #seizoen{display:inline-block;background:var(--accent);color:var(--accent-tekst);font-weight:800;font-size:17px;padding:6px 14px;border-radius:10px;transform:rotate(-4deg);margin-bottom:10px;animation:woord .3s .1s both}
 #kop{font-size:clamp(52px,16vw,74px);text-shadow:0 2px 22px #000a}
 #regel{font-size:18px;font-weight:600;margin:10px 0 0;text-shadow:0 1px 12px #000}
@@ -594,7 +594,7 @@ async function maakKaart() {
   const B = 1080, Hh = 1920, c = document.createElement('canvas'); c.width = B; c.height = Hh;
   const x = c.getContext('2d'), klaar = klaarMetKiezen();
   const LETTER = getComputedStyle(document.body).fontFamily, KOPL = 'Kop, Georgia, serif';
-  const accent = tint('accent') || '#fff', accentT = tint('accent-tekst') || '#111', knop = tint('knop'), knopT = tint('knop-tekst') || '#fff';
+  const accent = tint('accent') || '#fff', accentT = tint('accent-tekst') || '#111';
   try { await Promise.all([document.fonts.load('200px Kop'), document.fonts.ready]); } catch (e) {}
   const beeld = M[ZAAK.kaartbeeld[klaar ? '' + st.keuzes[2] + st.keuzes[5] : ''] || ZAAK.kaartbeeld['']];
   const shot = await laad(beeld.poster);
@@ -604,20 +604,13 @@ async function maakKaart() {
   g.addColorStop(0, '#0006'); g.addColorStop(.16, '#0000'); g.addColorStop(.5, '#0000'); g.addColorStop(.72, '#000a'); g.addColorStop(1, '#000e');
   x.fillStyle = g; x.fillRect(0, 0, B, Hh);
   // Logo in het wit
-  const logo = await laad(ASSETS.logo), lc = document.createElement('canvas'), lh = 230, lw = logo.width / logo.height * lh;
+  const logo = await laad(ASSETS.logo), lc = document.createElement('canvas'), lh = 380, lw = logo.width / logo.height * lh;
   lc.width = lw; lc.height = lh;
   const lx = lc.getContext('2d'); lx.drawImage(logo, 0, 0, lw, lh); lx.globalCompositeOperation = 'source-in'; lx.fillStyle = '#fff'; lx.fillRect(0, 0, lw, lh);
-  x.drawImage(lc, (B - lw) / 2, 90);
+  x.drawImage(lc, (B - lw) / 2, 70);
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-  // De stempel, schuin
-  const stempel = [ZAAK.seizoen, ZAAK.naam].filter(Boolean).join('  ·  ').toUpperCase();
-  x.font = `800 46px ${LETTER}`;
-  const sw = x.measureText(stempel).width + 84;
-  x.save(); x.translate(B - sw / 2 - 70, 1130); x.rotate(-.12);
-  x.fillStyle = accent; rond(x, -sw / 2, -56, sw, 112, 22); x.fill();
-  x.strokeStyle = accentT; x.lineWidth = 5; rond(x, -sw / 2 + 12, -44, sw - 24, 88, 14); x.stroke();
-  x.fillStyle = accentT; x.fillText(stempel, 0, 17);
-  x.restore();
+  // Het seizoen als losse regel boven de naam, in de accentkleur (geen kader)
+  if (ZAAK.seizoen) { x.fillStyle = accent; x.font = `800 60px ${LETTER}`; x.fillText(ZAAK.seizoen.toUpperCase(), B / 2, 1290); }
   // Titel en naam
   x.fillStyle = '#fff';
   let maat = 230; x.font = `${maat}px ${KOPL}`;
@@ -625,26 +618,13 @@ async function maakKaart() {
   x.fillText(st.voornaam || 'Jij', B / 2, 1490);
   x.font = `600 58px ${LETTER}`;
   x.fillText(typeZin(), B / 2, 1580);
-  // De drie gekozen woorden als stickers
-  if (klaar) {
-    const w3 = [0, 3, 4].map(i => PAREN[i][st.keuzes[i]]), kleur = [[accent, accentT], ['#fff', '#111'], [knop, knopT]];
-    x.font = `800 44px ${LETTER}`;
-    const br = w3.map(w => x.measureText(w).width + 56), tot = br.reduce((a, b) => a + b, 0) + 2 * 22, sch = Math.min(1, (B - 80) / tot);
-    let px = (B - tot * sch) / 2;
-    w3.forEach((w, i) => {
-      x.save(); x.translate(px + br[i] * sch / 2, 1690); x.rotate([-.05, .04, -.03][i]); x.scale(sch, sch);
-      x.fillStyle = kleur[i][0]; rond(x, -br[i] / 2, -42, br[i], 84, 42); x.fill();
-      x.fillStyle = kleur[i][1]; x.fillText(w, 0, 15);
-      x.restore(); px += (br[i] + 22) * sch;
-    });
-  }
   const wie = nieuw().length ? `${namen(nieuw())}, ${nieuw().length > 1 ? 'doen jullie' : 'doe je'} mee?`
     : st.vrienden.length ? `samen met ${namen(st.vrienden)}` : '';
   x.fillStyle = '#fff';
   if (wie) {
     let m = 62; x.font = `700 ${m}px ${LETTER}`;
     while (x.measureText(wie).width > B - 120 && m > 36) { m -= 4; x.font = `700 ${m}px ${LETTER}`; }
-    x.fillText(wie, B / 2, klaar ? 1810 : 1700);
+    x.fillText(wie, B / 2, 1710);
   }
   x.font = `600 34px ${LETTER}`; x.globalAlpha = .75;
   x.fillText('beachboysandgirls', B / 2, 1874); x.globalAlpha = 1;
