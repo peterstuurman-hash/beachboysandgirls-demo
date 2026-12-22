@@ -72,13 +72,11 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 /* Start */
 #start{justify-content:space-between;padding-top:calc(76px + env(safe-area-inset-top));text-align:center}
 .logo{display:block;margin:0 auto;height:clamp(110px,34vw,170px);filter:brightness(0) invert(1) drop-shadow(0 2px 10px #0006)}
-#seizoen{display:inline-block;background:var(--accent);color:var(--accent-tekst);font-weight:800;font-size:17px;padding:6px 14px;border-radius:10px;transform:rotate(-4deg);margin-bottom:10px;animation:woord .3s .1s both}
+#seizoen{display:inline-block;background:var(--accent);color:var(--accent-tekst);font-weight:800;font-size:17px;padding:6px 14px;border-radius:10px;margin-bottom:10px;animation:woord .3s .1s both}
 #kop{font-size:clamp(52px,16vw,74px);text-shadow:0 2px 22px #000a}
 #regel{font-size:18px;font-weight:600;margin:10px 0 0;text-shadow:0 1px 12px #000}
 #bewijs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
 #bewijs span{background:#fff;color:var(--tekst);font-size:13px;font-weight:700;padding:5px 10px;border-radius:99px}
-#bewijs span:nth-child(odd){transform:rotate(-2deg)}
-#bewijs span:nth-child(even){transform:rotate(2deg)}
 #begin{min-height:68px;font-size:25px;margin:0}
 
 /* Groet */
@@ -304,7 +302,10 @@ const klank = {
   zwiep:   () => ruis(.2, .09, 'bandpass', 350, 2600),
   tik:     () => { toon_('square', 190, 110, .035, .16); ruis(.018, .1, 'highpass', 3500, 3500); },
   fout:    () => { const t = ac && ac.currentTime; toon_('sine', 125, 70, .09, .55, t); toon_('sine', 115, 62, .1, .55, t + .13); },
-  pop:     i => { const k = 2 ** (i / 12); toon_('sine', 78, 44, .17, .8); toon_('sine', 330 * k, 680 * k, .09, .32); ruis(.025, .09, 'highpass', 2800, 2800); },
+  stap:    () => { toon_('sine', 240, 62, .12, .8); ruis(.03, .3, 'highpass', 3000, 3000); },      // een knop "Verder"
+  pop:     i => { const k = 2 ** (i / 12), t = ac && ac.currentTime;                                   // een keuze: dreun, klap en twee tonen omhoog
+                  toon_('sine', 190, 38, .3, 1, t); ruis(.11, .55, 'bandpass', 1900, 1200, t); ruis(.04, .3, 'highpass', 6000, 6000, t);
+                  toon_('square', 392 * k, 392 * k, .07, .16, t + .02); toon_('square', 587.3 * k, 587.3 * k, .14, .16, t + .09); },
   riser:   () => ruis(.5, .24, 'bandpass', 300, 8000, 0, 0, true),
   stempel: () => { const t = ac && ac.currentTime; toon_('sine', 120, 34, .5, 1, t); ruis(.09, .4, 'lowpass', 2000, 350, t);
                    [.1, .19, .3].forEach((w, i) => ruis(.07, .11 / (i + 1), 'bandpass', 900, 450, t + w)); },
@@ -400,7 +401,7 @@ addEventListener('popstate', e => {
   if (st.verstuurd && ['naam', 'jarig', 'nummer', 'samen'].includes(id)) id = 'binnen';
   toon(id);
 });
-document.querySelectorAll('[data-naar]').forEach(b => b.onclick = () => { klank.tik(); tril(); ga(b.dataset.naar); });
+document.querySelectorAll('[data-naar]').forEach(b => b.onclick = () => { klank.stap(); tril(20); ga(b.dataset.naar); });
 function fout(scherm, tekst) { $(scherm).querySelector('.fout').textContent = tekst; if (tekst) { klank.fout(); tril(40); } }
 
 const OPEN = {
@@ -434,7 +435,7 @@ $('naam').querySelector('form').onsubmit = e => {
   e.preventDefault();
   const n = $('i-naam').value.trim().replace(/\s+/g, ' ');
   if (n.length < 2) return fout('naam', 'Vul je naam in.');
-  fout('naam', ''); klank.tik();
+  fout('naam', ''); klank.stap(); tril(20);
   st.naam = n;
   st.voornaam = n.split(' ')[0].replace(/^./, c => c.toUpperCase());
   $('i-naam').blur();
@@ -471,7 +472,7 @@ $('jarig').querySelector('form').onsubmit = e => {
   if (d.getMonth() !== maand) return fout('jarig', `${dag} ${MAANDEN[maand]} bestaat niet.`);
   const l = leeftijd(d);
   if (l < 13) return fout('jarig', 'Aanmelden kan vanaf 13 jaar.');
-  fout('jarig', ''); klank.tik();
+  fout('jarig', ''); klank.stap(); tril(20);
   st.geboren = d; st.jong = l < 15.5;
   ga('nummer');
 };
@@ -483,7 +484,7 @@ $('nummer').querySelector('form').onsubmit = e => {
   e.preventDefault();
   const n = schoon($('i-nummer').value);
   if (!goedNummer(n)) return fout('nummer', 'Dat is geen 06-nummer. Kijk nog even.');
-  fout('nummer', ''); klank.tik();
+  fout('nummer', ''); klank.stap(); tril(20);
   st.nummer = n; $('i-nummer').value = n; $('i-nummer').blur();
   ga('samen');
 };
@@ -504,7 +505,7 @@ function voegToe(naam) {
   fout('samen', '');
   const v = { naam }; st.vrienden.push(v);
   $('i-vriend').value = '';
-  klank.pop(st.vrienden.length); tril(20);
+  klank.pop(st.vrienden.length); tril([30, 40, 50]);
   tekenVrienden();
   return v;
 }
@@ -564,7 +565,7 @@ function tekenPaar() {
       if (paar.dataset.bezig) return;
       paar.dataset.bezig = 1;
       st.keuzes[st.paar] = kant;
-      klank.pop(st.paar); tril(18);
+      klank.pop(st.paar); tril([30, 40, 50]);
       [...paar.querySelectorAll('.tegel')].forEach(x => x.classList.add(x === t ? 'ja' : 'nee'));
       const sticker = document.createElement('div');
       sticker.className = 'sticker'; sticker.textContent = woord;
@@ -596,18 +597,34 @@ async function maakKaart() {
   const LETTER = getComputedStyle(document.body).fontFamily, KOPL = 'Kop, Georgia, serif';
   const accent = tint('accent') || '#fff', accentT = tint('accent-tekst') || '#111';
   try { await Promise.all([document.fonts.load('200px Kop'), document.fonts.ready]); } catch (e) {}
-  const beeld = M[ZAAK.kaartbeeld[klaar ? '' + st.keuzes[2] + st.keuzes[5] : ''] || ZAAK.kaartbeeld['']];
-  const shot = await laad(beeld.poster);
-  const s = Math.max(B / shot.width, Hh / shot.height);
-  x.drawImage(shot, (B - shot.width * s) / 2, (Hh - shot.height * s) / 2, shot.width * s, shot.height * s);
-  const g = x.createLinearGradient(0, 0, 0, Hh);
-  g.addColorStop(0, '#0006'); g.addColorStop(.16, '#0000'); g.addColorStop(.5, '#0000'); g.addColorStop(.72, '#000a'); g.addColorStop(1, '#000e');
-  x.fillStyle = g; x.fillRect(0, 0, B, Hh);
+  const naamBeeld = ZAAK.kaartbeeld[klaar ? '' + st.keuzes[2] + st.keuzes[5] : ''] || ZAAK.kaartbeeld[''];
+  const beeld = naamBeeld ? M[naamBeeld] : null;
+  if (beeld) {
+    const shot = await laad(beeld.poster);
+    const s = Math.max(B / shot.width, Hh / shot.height);
+    x.drawImage(shot, (B - shot.width * s) / 2, (Hh - shot.height * s) / 2, shot.width * s, shot.height * s);
+    const g = x.createLinearGradient(0, 0, 0, Hh);
+    g.addColorStop(0, '#0006'); g.addColorStop(.16, '#0000'); g.addColorStop(.5, '#0000'); g.addColorStop(.72, '#000a'); g.addColorStop(1, '#000e');
+    x.fillStyle = g; x.fillRect(0, 0, B, Hh);
+  } else {
+    // Geen foto: een getekend strand in de kleuren van de zaak (lucht, zon, zee), zonder mensen
+    const lucht = tint('knop') || '#f60', zon = accent, zand = tint('vlak') || '#fff', zee = tint('tekst') || '#033';
+    const kim = 1130;
+    const g = x.createLinearGradient(0, 0, 0, kim);
+    g.addColorStop(0, lucht); g.addColorStop(.55, lucht); g.addColorStop(1, zon);
+    x.fillStyle = g; x.fillRect(0, 0, B, kim);
+    x.globalAlpha = .22; x.fillStyle = zand; x.beginPath(); x.arc(B / 2, kim - 40, 430, 0, 7); x.fill();
+    x.globalAlpha = 1; x.fillStyle = zand; x.beginPath(); x.arc(B / 2, kim - 40, 300, 0, 7); x.fill();
+    x.fillStyle = zee; x.fillRect(0, kim, B, Hh - kim);
+    x.fillStyle = zon;                                  // de zon spiegelt in het water
+    [[420, 0], [260, 40]].forEach(([w, dy], i) => { x.globalAlpha = .8 - i * .3; rond(x, (B - w) / 2, kim + 22 + dy, w, 14, 7); x.fill(); });
+    x.globalAlpha = 1;
+  }
   // Logo in het wit
-  const logo = await laad(ASSETS.logo), lc = document.createElement('canvas'), lh = 380, lw = logo.width / logo.height * lh;
+  const logo = await laad(ASSETS.logo), lc = document.createElement('canvas'), lh = beeld ? 380 : 470, lw = logo.width / logo.height * lh;
   lc.width = lw; lc.height = lh;
   const lx = lc.getContext('2d'); lx.drawImage(logo, 0, 0, lw, lh); lx.globalCompositeOperation = 'source-in'; lx.fillStyle = '#fff'; lx.fillRect(0, 0, lw, lh);
-  x.drawImage(lc, (B - lw) / 2, 70);
+  x.drawImage(lc, (B - lw) / 2, beeld ? 70 : 150);
   x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   // Het seizoen als losse regel boven de naam, in de accentkleur (geen kader)
   if (ZAAK.seizoen) { x.fillStyle = accent; x.font = `800 60px ${LETTER}`; x.fillText(ZAAK.seizoen.toUpperCase(), B / 2, 1290); }
@@ -630,7 +647,7 @@ async function maakKaart() {
   x.fillText('beachboysandgirls', B / 2, 1874); x.globalAlpha = 1;
   const im = new Image(); im.alt = 'Jouw kaart';
   try { kaartBlob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)); im.src = URL.createObjectURL(kaartBlob); }
-  catch (e) { kaartBlob = null; im.src = beeld.poster; }       // geopend als los bestand: de kaart is dan niet te delen
+  catch (e) { kaartBlob = null; im.src = beeld ? beeld.poster : c.toDataURL('image/jpeg', .9); }       // geopend als los bestand: de kaart is dan niet te delen
   $('plaat').replaceChildren(im);
   setTimeout(() => { klank.stempel(); tril(50); }, rustig ? 0 : 230);
   $('wa').href = wa(nieuw().length === 1 ? nieuw()[0] : null);
