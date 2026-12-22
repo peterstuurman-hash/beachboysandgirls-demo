@@ -222,7 +222,6 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
   <section class="scherm" id="kaart">
     <div id="plaat"></div>
     <button class="knop" id="deel">Deel je kaart</button>
-    <a class="knop wit" id="wa" target="_blank" rel="noopener">Stuur via WhatsApp</a>
     <div id="gezegd"></div>
   </section>
 </div>
@@ -650,9 +649,7 @@ async function maakKaart() {
   catch (e) { kaartBlob = null; im.src = beeld ? beeld.poster : c.toDataURL('image/jpeg', .9); }       // geopend als los bestand: de kaart is dan niet te delen
   $('plaat').replaceChildren(im);
   setTimeout(() => { klank.stempel(); tril(50); }, rustig ? 0 : 230);
-  $('wa').href = wa(nieuw().length === 1 ? nieuw()[0] : null);
 }
-$('wa').onclick = () => { klank.tik(); tril(); };
 $('deel').onclick = async () => {
   klank.tik(); tril();
   const v = nieuw().length === 1 ? nieuw()[0] : null;      // één vriend(in): dan staat diens naam in het bericht
