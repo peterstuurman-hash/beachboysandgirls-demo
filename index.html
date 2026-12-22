@@ -332,7 +332,7 @@ const OPEN = {
     try { video.currentTime = 0; } catch (e) {}
     klank.klaar();
     const door = () => { clearTimeout(t); $('groet').onclick = null; if (nu === 'groet') ga('jarig'); };
-    const t = setTimeout(door, 2000);
+    const t = stil ? 0 : setTimeout(door, 2000);
     $('groet').onclick = door;
   },
   jarig: wielenKlaar,
@@ -582,7 +582,7 @@ const uitLink = sleutel => {
   try { return decodeURIComponent((location.hash.match(new RegExp(sleutel + '=([^&]+)')) || [])[1] || '').replace(/[^\p{L} '\-]/gu, '').trim().slice(0, 30); }
   catch (e) { return ''; }
 };
-const van = uitLink('van'), voor = uitLink('voor');
+const van = uitLink('van'), voor = uitLink('voor'), stil = uitLink('beeld');
 if (van) {
   $('kop').textContent = voor ? `Hoi ${voor}.` : 'Kom je ook?';
   $('van').textContent = `${van} wil met jou bij ${ZAAK.naam} beginnen.`;
@@ -591,6 +591,13 @@ if (van) {
 }
 history.replaceState({ id: 'start' }, '');
 toon('start');
+// Voor het storyboard: #beeld=jarig opent dat ene scherm, met voorbeeldnamen, en blijft daar staan.
+if (stil && $(stil)) {
+  Object.assign(st, { naam: 'Peter Stuurman', voornaam: 'Peter', nummer: '0612345678' });
+  if (!st.vrienden.length) st.vrienden.push({ naam: 'Indy', nummer: '' });
+  if (stil === 'kaart') st.keuzes = [0, 1, 1, 1, 0, 1];
+  toon(stil);
+}
 </script>
 </body>
 </html>
