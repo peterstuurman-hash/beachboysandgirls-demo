@@ -314,19 +314,21 @@ function ruis(duur, vol, soort, f0, f1, t, doel, op) {
   else { g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + duur); }
   s.connect(f).connect(g).connect(doel || master); s.start(t); s.stop(t + duur + .03);
 }
+// Geluidseffecten, geen drums: ze moeten over de muziek heen passen. Zwiep = ruis die omhoog veegt, plop = korte
+// toon omhoog, ping = hoge bel die uitklinkt.
+const ping = (f, t, vol = .16, duur = .32) => { toon_('sine', f, f, duur, vol, t); toon_('sine', f * 2.01, f * 2.01, duur * .6, vol * .35, t); };
 const klank = {
-  eerste:  () => { toon_('sine', 170, 38, .38, 1); ruis(.3, .22, 'bandpass', 500, 7000); },
+  eerste:  () => { const t = ac && ac.currentTime; ruis(.35, .3, 'bandpass', 400, 6000, t, 0, true); ping(1046.5, t + .3, .2, .5); ping(1568, t + .38, .14, .5); },
   zwiep:   () => ruis(.2, .09, 'bandpass', 350, 2600),
-  tik:     () => { toon_('square', 190, 110, .035, .16); ruis(.018, .1, 'highpass', 3500, 3500); },
-  fout:    () => { const t = ac && ac.currentTime; toon_('sine', 125, 70, .09, .55, t); toon_('sine', 115, 62, .1, .55, t + .13); },
-  stap:    () => { toon_('sine', 240, 62, .12, .8); ruis(.03, .3, 'highpass', 3000, 3000); },      // een knop "Verder"
-  pop:     i => { const k = 2 ** (i / 12), t = ac && ac.currentTime;                                   // een keuze: dreun, klap en twee tonen omhoog
-                  toon_('sine', 190, 38, .3, 1, t); ruis(.11, .55, 'bandpass', 1900, 1200, t); ruis(.04, .3, 'highpass', 6000, 6000, t);
-                  toon_('square', 392 * k, 392 * k, .07, .16, t + .02); toon_('square', 587.3 * k, 587.3 * k, .14, .16, t + .09); },
+  tik:     () => { toon_('sine', 1500, 1900, .03, .12); },
+  fout:    () => { const t = ac && ac.currentTime; toon_('triangle', 330, 250, .1, .3, t); toon_('triangle', 300, 220, .12, .3, t + .13); },
+  stap:    () => { const t = ac && ac.currentTime; ruis(.13, .22, 'bandpass', 900, 4500, t); toon_('sine', 700, 1250, .07, .22, t + .03); },   // een knop "Verder"
+  pop:     i => { const k = 2 ** (i / 12), t = ac && ac.currentTime;                                                                       // een keuze: plop, ping en een zwiepje
+                  toon_('sine', 420 * k, 1150 * k, .09, .45, t); ping(1568 * k, t + .07, .17, .4); ruis(.16, .14, 'highpass', 5000, 9000, t + .02); },
   riser:   () => ruis(.5, .24, 'bandpass', 300, 8000, 0, 0, true),
-  stempel: () => { const t = ac && ac.currentTime; toon_('sine', 120, 34, .5, 1, t); ruis(.09, .4, 'lowpass', 2000, 350, t);
-                   [.1, .19, .3].forEach((w, i) => ruis(.07, .11 / (i + 1), 'bandpass', 900, 450, t + w)); },
-  binnen:  () => { const t = ac && ac.currentTime; [261.6, 329.6, 392].forEach((f, i) => toon_('triangle', f, f, .38, .2, t + i * .05)); toon_('sine', 130.8, 130.8, .38, .3, t); },
+  stempel: () => { const t = ac && ac.currentTime; ruis(.22, .3, 'bandpass', 5000, 500, t);                                                 // de kaart landt: zwiep omlaag en een akkoord van bellen
+                   [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => ping(f, t + .16 + i * .06, .15, .7)); },
+  binnen:  () => { const t = ac && ac.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => ping(f, t + i * .07, .16, .55)); },
 };
 // De beat: vier maten in een lus, zacht onder de effecten. Hoe verder in de flow, hoe voller (niveau 1 t/m 5).
 const BAS = [55, 55, 43.65, 49];
