@@ -184,7 +184,7 @@ p{margin:8px 0 0;font-size:17px;line-height:1.35}
       <div id="zelf">
         <input class="veld" id="i-vriend" autocapitalize="words" autocomplete="off" placeholder="Naam van je vriend(in)">
         <div class="rij" style="margin-top:8px">
-          <input class="veld" id="i-vnummer" type="tel" inputmode="tel" autocomplete="off" placeholder="06 van je vriend(in)">
+          <input class="veld" id="i-vnummer" type="tel" inputmode="tel" autocomplete="off" placeholder="06, mag leeg">
           <button type="button" class="knop licht" id="plak" hidden>Plak</button>
         </div>
         <button type="button" class="knop licht" id="erbij">Voeg toe</button>
@@ -412,6 +412,11 @@ const kanKiezen = 'contacts' in navigator && 'select' in navigator.contacts;
 const kanPlakken = !!(navigator.clipboard && navigator.clipboard.readText);
 if (kanKiezen) { $('kies').hidden = false; $('zelf-open').hidden = false; $('zelf').hidden = true; }
 if (kanPlakken) $('plak').hidden = false;
+// Zonder contactkiezer (iPhone): laat het toetsenbord zijn eigen "contact invullen" aanbieden.
+if (!kanKiezen) {
+  Object.assign($('i-vriend'), { name: 'name', autocomplete: 'name' });
+  Object.assign($('i-vnummer'), { name: 'tel', autocomplete: 'tel' });
+}
 $('zelf-open').onclick = () => { $('zelf').hidden = false; $('zelf-open').hidden = true; $('i-vriend').focus({ preventScroll: true }); };
 $('kies').onclick = async () => {
   try {
