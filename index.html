@@ -127,6 +127,12 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 #plaat img{height:100%;max-width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:20px;box-shadow:0 12px 40px #000a;animation:stempel .5s cubic-bezier(.2,1.2,.4,1) both}
 @keyframes stempel{0%{opacity:0;transform:scale(1.4) rotate(-7deg)}55%{opacity:1;transform:scale(.96) rotate(1.5deg)}100%{transform:rotate(-1.5deg)}}
 #kaart .knop{margin-top:0}
+#delen{display:flex;flex-direction:column;gap:8px}
+#gedeeld{margin:0;justify-content:center}
+.vrienden.klaar button::after{content:"  ✓";opacity:1}
+#meer{display:flex;gap:8px}
+#meer .veld{flex:1;min-width:0;margin:0}
+#meer .knop{width:auto;min-height:0;padding:8px 18px;color:#fff;border-color:#fff9}
 #gezegd{text-align:center;font-size:14px;min-height:18px}
 
 /* Minder beweging: alleen vervagen */
@@ -221,7 +227,12 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 
   <section class="scherm" id="kaart">
     <div id="plaat"></div>
-    <button class="knop" id="deel">Deel je kaart</button>
+    <div id="delen"></div>
+    <div class="vrienden klaar" id="gedeeld"></div>
+    <form id="meer" hidden>
+      <input class="veld" id="i-meer" autocapitalize="words" autocomplete="off" enterkeyhint="done" placeholder="Nog een vriend(in)?">
+      <button class="knop licht">Erbij</button>
+    </form>
     <div id="gezegd"></div>
   </section>
 </div>
@@ -490,7 +501,7 @@ $('nummer').querySelector('form').onsubmit = e => {
 
 // ---------- 4 Met wie: alleen een voornaam. De vriend(in) meldt zichzelf aan via de link. ----------
 const voor1 = n => n.trim().split(' ')[0];
-const namen = lijst => lijst.map(v => voor1(v.naam)).join(' en ');
+const namen = lijst => { const n = lijst.map(v => voor1(v.naam)); return n.length > 1 ? n.slice(0, -1).join(', ') + ' en ' + n[n.length - 1] : n.join(''); };
 const nieuw = () => st.vrienden.filter(v => !v.bron);          // zonder degene die jou de link stuurde
 // De link gaat naar deze pagina zelf, met de voornamen van afzender en ontvanger erachter (na het #, dus ze
 // gaan niet naar een server).
@@ -498,9 +509,11 @@ const basis = location.protocol.startsWith('http') ? location.origin + location.
 const link = v => basis + '#van=' + encodeURIComponent(st.voornaam) + (v ? '&voor=' + encodeURIComponent(voor1(v.naam)) : '');
 const bericht = v => `Hoi${v ? ' ' + voor1(v.naam) : ''}! ${st.voornaam} hier. Ik heb me net aangemeld bij ${ZAAK.naam}. Doe je mee? Dan werken we samen.\n\n${link(v)}`;
 const wa = v => `https://wa.me/?text=${encodeURIComponent(bericht(v))}`;
+const MAX_SAMEN = 3;            // per keer; na het delen kun je er weer bij zetten
 function voegToe(naam) {
   naam = naam.trim().replace(/\s+/g, ' ').replace(/^./, c => c.toUpperCase());
   if (naam.length < 2) { fout('samen', 'Hoe heet je vriend(in)?'); return null; }
+  if (nieuw().length >= MAX_SAMEN) { fout('samen', 'Eerst deze drie. Na je kaart kun je er meer opgeven.'); return null; }
   fout('samen', '');
   const v = { naam }; st.vrienden.push(v);
   $('i-vriend').value = '';
@@ -521,16 +534,11 @@ function tekenVrienden() {
 }
 function knopTekst() {
   const typ = $('i-vriend').value.trim();
-  $('stuur').hidden = !typ; $('stuur').textContent = `Stuur de link naar ${voor1(typ).replace(/^./, c => c.toUpperCase())}`;
+  $('stuur').hidden = !typ; $('stuur').textContent = `${voor1(typ).replace(/^./, c => c.toUpperCase())} erbij`;
   $('verstuur').textContent = st.vrienden.length || typ ? 'Verder' : 'Alleen ik';
 }
 $('i-vriend').addEventListener('input', knopTekst);
-$('stuur').onclick = async () => {
-  const v = voegToe($('i-vriend').value);
-  if (!v) return;
-  try { if (navigator.share) await navigator.share({ text: bericht(v) }); else window.open(wa(v), '_blank', 'noopener'); }
-  catch (e) { /* delen afgebroken: de naam blijft staan */ }
-};
+$('stuur').onclick = () => { voegToe($('i-vriend').value); };
 $('samen').querySelector('form').onsubmit = e => {
   e.preventDefault();
   if ($('i-vriend').value.trim() && !voegToe($('i-vriend').value)) return;   // een getypte naam gaat mee
@@ -590,7 +598,7 @@ function typeZin() { return klaarMetKiezen() ? TYPES['' + st.keuzes[2] + st.keuz
 function laad(src) { return new Promise((ok, nok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nok; i.src = src; }); }
 const tint = naam => getComputedStyle(document.documentElement).getPropertyValue('--' + naam).trim();
 function rond(x, l, b, w, h, r) { x.beginPath(); x.moveTo(l + r, b); x.arcTo(l + w, b, l + w, b + h, r); x.arcTo(l + w, b + h, l, b + h, r); x.arcTo(l, b + h, l, b, r); x.arcTo(l, b, l + w, b, r); x.closePath(); }
-async function maakKaart() {
+async function maakKaart(voor) {        // voor: de kaart op naam van één vriend(in), zonder hem te tonen
   const B = 1080, Hh = 1920, c = document.createElement('canvas'); c.width = B; c.height = Hh;
   const x = c.getContext('2d'), klaar = klaarMetKiezen();
   const LETTER = getComputedStyle(document.body).fontFamily, KOPL = 'Kop, Georgia, serif';
@@ -634,7 +642,8 @@ async function maakKaart() {
   x.fillText(st.voornaam || 'Jij', B / 2, 1490);
   x.font = `600 58px ${LETTER}`;
   x.fillText(typeZin(), B / 2, 1580);
-  const wie = nieuw().length ? `${namen(nieuw())}, ${nieuw().length > 1 ? 'doen jullie' : 'doe je'} mee?`
+  const lijst = voor ? [voor] : nieuw();
+  const wie = lijst.length ? `${namen(lijst)}, ${lijst.length > 1 ? 'doen jullie' : 'doe je'} mee?`
     : st.vrienden.length ? `samen met ${namen(st.vrienden)}` : '';
   x.fillStyle = '#fff';
   if (wie) {
@@ -644,21 +653,45 @@ async function maakKaart() {
   }
   x.font = `600 34px ${LETTER}`; x.globalAlpha = .75;
   x.fillText('beachboysandgirls', B / 2, 1874); x.globalAlpha = 1;
+  if (voor) { try { return await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)); } catch (e) { return null; } }
   const im = new Image(); im.alt = 'Jouw kaart';
   try { kaartBlob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)); im.src = URL.createObjectURL(kaartBlob); }
   catch (e) { kaartBlob = null; im.src = beeld ? beeld.poster : c.toDataURL('image/jpeg', .9); }       // geopend als los bestand: de kaart is dan niet te delen
   $('plaat').replaceChildren(im);
   setTimeout(() => { klank.stempel(); tril(50); }, rustig ? 0 : 230);
+  tekenDelen();
 }
-$('deel').onclick = async () => {
-  klank.tik(); tril();
-  const v = nieuw().length === 1 ? nieuw()[0] : null;      // één vriend(in): dan staat diens naam in het bericht
-  const bestand = kaartBlob && new File([kaartBlob], `${ZAAK.id}-${st.voornaam || 'kaart'}.jpg`, { type: 'image/jpeg' });
+// Delen gaat per persoon: elke vriend(in) een eigen knop, met een kaart en bericht op naam. De telefoon staat één
+// deelactie per tik toe. Wie gehad is wordt een vinkje; zijn ze allemaal geweest, dan kun je er nog meer opgeven.
+let algemeenGedeeld = false;
+function tekenDelen() {
+  const open = nieuw().filter(v => !v.gedeeld), gehad = nieuw().filter(v => v.gedeeld);
+  const knop = (tekst, v) => { const b = document.createElement('button'); b.className = 'knop'; b.textContent = tekst; b.onclick = () => deel(v); return b; };
+  $('delen').replaceChildren(...(nieuw().length ? open.map(v => knop(`Deel met ${voor1(v.naam)}`, v)) : [knop('Deel je kaart', null)]));
+  $('gedeeld').replaceChildren(...gehad.map(v => { const b = document.createElement('button'); b.type = 'button'; b.textContent = voor1(v.naam); b.onclick = () => deel(v); return b; }));
+  $('meer').hidden = !(nieuw().length ? !open.length : algemeenGedeeld);
+  open.forEach(async v => { if (!v.kaart) v.kaart = await maakKaart(v); });      // vooraf maken: delen moet direct op de tik volgen
+}
+async function deel(v) {
+  klank.stap(); tril(20);
+  const blob = v ? v.kaart || kaartBlob : kaartBlob;
+  const bestand = blob && new File([blob], `${ZAAK.id}-${st.voornaam || 'kaart'}.jpg`, { type: 'image/jpeg' });
   try {
     if (bestand && navigator.canShare && navigator.canShare({ files: [bestand] })) await navigator.share({ files: [bestand], text: bericht(v) });
     else if (navigator.share) await navigator.share({ text: bericht(v) });
     else { await navigator.clipboard.writeText(bericht(v)); $('gezegd').textContent = 'Bericht gekopieerd. Plak het waar je wilt.'; }
-  } catch (e) { /* delen afgebroken: niets aan de hand */ }
+  } catch (e) { return; }         // delen afgebroken: de knop blijft staan
+  if (v) v.gedeeld = true; else algemeenGedeeld = true;
+  klank.pop(nieuw().filter(x => x.gedeeld).length);
+  tekenDelen();
+}
+$('meer').onsubmit = e => {
+  e.preventDefault();
+  const naam = $('i-meer').value.trim().replace(/\s+/g, ' ').replace(/^./, c => c.toUpperCase());
+  if (naam.length < 2) return;
+  st.vrienden.push({ naam }); $('i-meer').value = ''; $('i-meer').blur();
+  klank.pop(st.vrienden.length); tril([30, 40, 50]);
+  tekenDelen();
 };
 
 // Een veld dat focus krijgt mag de schermen nooit wegschuiven
