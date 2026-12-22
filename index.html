@@ -516,7 +516,7 @@ const nieuw = () => st.vrienden.filter(v => !v.bron);          // zonder degene 
 // gaan niet naar een server).
 const basis = location.protocol.startsWith('http') ? location.origin + location.pathname : ZAAK.link;
 const link = v => basis + '#van=' + encodeURIComponent(st.voornaam) + (v ? '&voor=' + encodeURIComponent(voor1(v.naam)) : '');
-const bericht = v => `Hoi${v ? ' ' + voor1(v.naam) : ''}! ${st.voornaam} hier. Ik heb me net aangemeld bij ${ZAAK.naam}. Doe je mee? Dan werken we samen.\n\n${link(v)}`;
+const bericht = v => `Hee${v ? ' ' + voor1(v.naam) : ''}, ik ga deze zomer werken op het strand bij ${ZAAK.naam}. Doe jij ook mee, dan werken we samen.\n${st.voornaam}\n\n${link(v)}`;
 const wa = v => `https://wa.me/?text=${encodeURIComponent(bericht(v))}`;
 const MAX_SAMEN = 3;            // per keer; na het delen kun je er weer bij zetten
 function voegToe(naam) {
