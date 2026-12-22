@@ -183,7 +183,7 @@ p{margin:8px 0 0;font-size:17px;line-height:1.35}
       <button type="button" class="link" id="zelf-open" hidden>of typ het zelf</button>
       <div id="zelf">
         <input class="veld" id="i-vriend" autocapitalize="words" autocomplete="off" placeholder="Naam van je vriend(in)">
-        <div class="rij" style="margin-top:8px">
+        <div class="rij" id="nummerrij" style="margin-top:8px">
           <input class="veld" id="i-vnummer" type="tel" inputmode="tel" autocomplete="off" placeholder="06, mag leeg">
           <button type="button" class="knop licht" id="plak" hidden>Plak</button>
         </div>
@@ -341,7 +341,7 @@ const OPEN = {
     $('binnen-kop').textContent = st.jong ? `Je bent er vroeg bij, ${st.voornaam}!` : `We bellen je, ${st.voornaam}.`;
     $('binnen-tekst').textContent = st.jong
       ? 'Je staat op onze lijst. We houden contact tot je mag beginnen.'
-      : (nieuw().length ? `En we bellen ook ${namen(nieuw())}.`
+      : (nieuw().some(v => v.nummer) ? `En we bellen ook ${namen(nieuw().filter(v => v.nummer))}.`
         : st.vrienden.length ? `We proberen jou en ${namen(st.vrienden)} samen in te plannen.` : 'Meestal binnen een paar dagen.');
   },
   ditdat: () => { st.paar = 0; st.keuzes = []; tekenPaar(); },
@@ -412,11 +412,9 @@ const kanKiezen = 'contacts' in navigator && 'select' in navigator.contacts;
 const kanPlakken = !!(navigator.clipboard && navigator.clipboard.readText);
 if (kanKiezen) { $('kies').hidden = false; $('zelf-open').hidden = false; $('zelf').hidden = true; }
 if (kanPlakken) $('plak').hidden = false;
-// Zonder contactkiezer (iPhone): laat het toetsenbord zijn eigen "contact invullen" aanbieden.
-if (!kanKiezen) {
-  Object.assign($('i-vriend'), { name: 'name', autocomplete: 'name' });
-  Object.assign($('i-vnummer'), { name: 'tel', autocomplete: 'tel' });
-}
+// Zonder contactkiezer (iPhone) vragen we geen nummer van de vriend(in): alleen de naam. Aan het eind kiest
+// de sollicitant de vriend(in) in WhatsApp zelf. Het nummer komt binnen als die vriend(in) zelf invult.
+if (!kanKiezen) $('nummerrij').hidden = true;
 $('zelf-open').onclick = () => { $('zelf').hidden = false; $('zelf-open').hidden = true; $('i-vriend').focus({ preventScroll: true }); };
 $('kies').onclick = async () => {
   try {
@@ -453,8 +451,11 @@ function tekenVrienden() {
     b.onclick = () => { st.vrienden.splice(i, 1); klank.tik(); tekenVrienden(); };
     v.append(b);
   });
-  $('verstuur').textContent = st.vrienden.length ? 'Verstuur' : 'Alleen ik';
+  knopTekst();
 }
+// De onderste knop zegt wat hij doet: "Alleen ik" zolang er niemand is ingevuld
+function knopTekst() { $('verstuur').textContent = st.vrienden.length || $('i-vriend').value.trim() ? 'Verstuur' : 'Alleen ik'; }
+$('i-vriend').addEventListener('input', knopTekst);
 $('samen').querySelector('form').onsubmit = e => {
   e.preventDefault();
   // Staat er nog een naam in het veld, dan gaat die mee
@@ -548,7 +549,6 @@ const link = v => basis + '#van=' + encodeURIComponent(st.voornaam) + (v ? '&voo
 const bericht = v => `Hoi${v ? ' ' + voor1(v.naam) : ''}! ${st.voornaam} hier. Ik heb me net aangemeld bij ${ZAAK.naam} 🌴 Doe je mee? Dan beginnen we samen.\n\n${link(v)}`;
 function tekenDeelknoppen() {
   const d = $('deelknoppen'); d.innerHTML = '';
-  const metNummer = nieuw().filter(v => v.nummer);
   const knop = (tekst, url) => {
     const a = document.createElement('a');
     a.className = 'knop'; a.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none;margin:0 0 10px';
@@ -556,7 +556,9 @@ function tekenDeelknoppen() {
     a.onclick = () => { klank.kies(4); tril(); };
     d.append(a);
   };
-  if (metNummer.length) metNummer.forEach(v => knop(`Stuur naar ${v.naam.split(' ')[0]} via WhatsApp`, `https://wa.me/31${v.nummer.slice(1)}?text=${encodeURIComponent(bericht(v))}`));
+  // Met nummer opent WhatsApp meteen de chat; zonder nummer kies je de vriend(in) in WhatsApp zelf.
+  if (nieuw().length) nieuw().forEach(v => knop(`Stuur naar ${voor1(v.naam)} via WhatsApp`,
+    `https://wa.me/${v.nummer ? '31' + v.nummer.slice(1) : ''}?text=${encodeURIComponent(bericht(v))}`));
   else knop('Stuur via WhatsApp', `https://wa.me/?text=${encodeURIComponent(bericht())}`);
 }
 $('deel').onclick = async () => {
