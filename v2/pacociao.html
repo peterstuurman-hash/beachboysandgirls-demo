@@ -235,6 +235,22 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
     </div>
   </section>
 
+  <section class="scherm" id="wacht">
+    <h2 class="ondertitel"></h2>
+    <form class="box">
+      <p>Zet je naam en nummer op de lijst. Je krijgt een seintje zodra er plek is.</p>
+      <input class="veld" id="i-wnaam" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Voor- en achternaam">
+      <input class="veld" id="i-wnummer" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="done" placeholder="06">
+      <div class="fout"></div>
+      <button class="knop" id="w-verstuur">Zet me op de lijst</button>
+    </form>
+  </section>
+
+  <section class="scherm" id="wachtklaar">
+    <h2 class="ondertitel"></h2>
+    <div class="box"><p id="wacht-tekst"></p></div>
+  </section>
+
   <section class="scherm" id="ditdat">
     <div class="rij"><h2 class="ondertitel"></h2><span id="teller"></span></div>
     <div class="paar" id="paar"></div>
@@ -285,11 +301,14 @@ const KOP = {
   samen: () => st.vrienden.length ? 'MET WIE NOG MEER?' : 'Met wie wil je samen starten?',
   binnen: () => st.jong ? `Je bent er vroeg bij, ${st.voornaam}.` : `Je bent binnen, ${st.voornaam}.`,
   ditdat: () => 'Dit of dat?',
+  wacht: () => 'Momenteel wachtlijst.',
+  wachtklaar: () => `Je staat op de lijst, ${st.voornaam}.`,
 };
 
 // Echt of demo: alleen op het eigen adres van de zaak gaat de aanmelding naar de server van het Vriendenboekje.
 // Overal elders (lokaal, testadres) is het een demo en gaat er niets weg.
 const API = ZAAK.adres && location.hostname === ZAAK.adres ? '/api' : '';
+let bezig = false;
 const st = { naam: '', voornaam: '', geboren: null, jong: false, nummer: '', email: '', vrienden: [], keuzes: [], paar: 0, verstuurd: false };
 const $ = id => document.getElementById(id);
 $('demo').hidden = !!API;
@@ -393,6 +412,7 @@ async function adres(src) {       // ingebouwde video (data:) speelt op een iPho
 clip.addEventListener('playing', () => clip.classList.add('aan'));
 async function achtergrond(id) {
   if (id === 'samen' && st.vrienden.length && ZAAK.beelden.samen2) id = 'samen2';     // na de eerste naam een feller beeld
+  id = { wacht: 'naam', wachtklaar: 'binnen' }[id] || id;     // de wachtlijst leent het beeld van naam en van binnen
   const naam = ZAAK.beelden[id], m = M[naam];
   if (!m) { clip.pause(); return; }
   if (poster.dataset.n !== naam) { poster.dataset.n = naam; poster.src = m.poster; }
@@ -442,6 +462,7 @@ addEventListener('popstate', e => {
   let id = (e.state && e.state.id) || 'start';
   if (id === 'groet') id = 'naam';
   if (st.verstuurd && ['naam', 'jarig', 'nummer', 'mail', 'samen'].includes(id)) id = 'binnen';
+  if (st.verstuurd && id === 'wacht') id = 'wachtklaar';
   toon(id);
 });
 document.querySelectorAll('[data-naar]').forEach(b => b.onclick = () => { klank.stap(); tril(20); ga(b.dataset.naar); });
@@ -471,7 +492,45 @@ const OPEN = {
 $('kop').innerHTML = (ZAAK.startkop || []).map(r => r.replace(/[<>&]/g, '')).join('<br>');
 if (ZAAK.seizoen) { $('seizoen').textContent = ZAAK.seizoen; $('seizoen').hidden = false; }
 (ZAAK.bewijsregel || '').split('·').map(x => x.trim()).filter(Boolean).forEach(x => { const s = document.createElement('span'); s.textContent = x; $('bewijs').append(s); });
-$('begin').onclick = () => { audioStart(); klank.eerste(); tril(30); ga('naam'); };
+$('begin').onclick = () => { audioStart(); klank.eerste(); tril(30); ga(wachtlijst ? 'wacht' : 'naam'); };
+
+// ---------- Wachtlijst: zit de zaak vol (vinkje in het beheer van het Vriendenboekje), dan vraagt de pagina alleen
+// naam en nummer. De stand komt bij het openen van de server; komt er geen antwoord, dan blijft het gewone formulier.
+// Op een testadres laat #wachtlijst achter het adres zien hoe het eruitziet. ----------
+let wachtlijst = false;
+function zetWachtlijst() {
+  wachtlijst = true;
+  $('regel').textContent = 'Momenteel wachtlijst.';
+  $('begin').textContent = 'Zet me op de lijst';
+}
+if (API) fetch(API + '/wachtlijst').then(a => a.ok ? a.json() : []).then(l => { if (Array.isArray(l) && l.includes(ZAAK.id)) zetWachtlijst(); }).catch(() => {});
+$('wacht').querySelector('form').onsubmit = async e => {
+  e.preventDefault();
+  if (bezig || st.verstuurd) return;
+  const n = $('i-wnaam').value.trim().replace(/\s+/g, ' '), nr = schoon($('i-wnummer').value), knop = $('w-verstuur');
+  if (n.length < 2) return fout('wacht', 'Vul je naam in.');
+  if (!goedNummer(nr)) return fout('wacht', 'Dat is geen 06-nummer. Kijk nog even.');
+  bezig = true; knop.disabled = true;
+  try {
+    if (API) {
+      const antwoord = await fetch(API + '/submissions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ naam: n, telefoon: nr, locatie: ZAAK.id }) });
+      if (!antwoord.ok) {
+        const uitkomst = await antwoord.json().catch(() => ({}));
+        throw Object.assign(new Error('status ' + antwoord.status), { melding: uitkomst.error });
+      }
+    }
+  } catch (f) {
+    bezig = false; knop.disabled = false;
+    return fout('wacht', f.melding || 'Het versturen lukte niet. Probeer het nog een keer.');
+  }
+  bezig = false; knop.disabled = false;
+  Object.assign(st, { naam: n, voornaam: n.split(' ')[0].replace(/^./, c => c.toUpperCase()), nummer: nr, verstuurd: true });
+  fout('wacht', '');
+  document.activeElement.blur();
+  klank.binnen(); tril(60);
+  $('wacht-tekst').textContent = `Je krijgt een seintje zodra er plek is bij ${ZAAK.naam}.`;
+  ga('wachtklaar');
+};
 
 // ---------- 1 Naam ----------
 $('naam').querySelector('form').onsubmit = e => {
@@ -601,7 +660,6 @@ $('samen').querySelector('form').onsubmit = e => {
 };
 // De aanmelding: naam, geboortedatum, nummer, de zaak en de voornamen van de vrienden (ook van wie de link stuurde).
 // Het e-mailadres gaat alleen mee als het is ingevuld. Weigert de server, dan staat zijn melding op het scherm.
-let bezig = false;
 async function meldAan() {
   if (bezig || st.verstuurd) return;
   const knop = $('verstuur'), d = st.geboren, twee = n => String(n).padStart(2, '0');
@@ -809,6 +867,7 @@ if (van) {
   st.vrienden.push({ naam: van, bron: true });
   if (voor) $('i-naam').value = voor + ' ';
 }
+if (/[#&]wachtlijst/.test(location.hash)) zetWachtlijst();
 history.replaceState({ id: 'start' }, '');
 toon('start');
 // Voor het storyboard: #beeld=jarig opent dat ene scherm, met voorbeeldnamen, en blijft daar staan.
