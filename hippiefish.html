@@ -78,10 +78,6 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 .logo{display:block;margin:0 auto;height:clamp(110px,34vw,170px);filter:brightness(0) invert(1) drop-shadow(0 2px 10px #0006)}
 #seizoen{display:inline-block;background:var(--accent);color:var(--accent-tekst);font-weight:800;font-size:17px;padding:6px 14px;border-radius:10px;margin-bottom:10px;animation:woord .3s .1s both}
 #kop{font-size:clamp(52px,16vw,74px);text-shadow:0 2px 22px #000a}
-#kop.typ{font:700 clamp(19px,5.6vw,24px)/1.3 "Courier New",ui-monospace,monospace;min-height:5.2em;letter-spacing:-.01em}
-#kop.typ .wie{display:block;font:400 clamp(56px,18vw,84px)/1 Kop,Georgia,serif;color:var(--accent);min-height:1em;margin-bottom:8px;overflow-wrap:anywhere}
-#kop.typ .wie.lang{font-size:clamp(38px,12vw,56px)}
-#kop.typ .streep{display:inline-block;width:.55em;height:1em;margin-left:2px;background:var(--accent);vertical-align:-.12em;animation:puls .7s steps(1) infinite}
 #regel{font-size:18px;font-weight:600;margin:10px 0 0;text-shadow:0 1px 12px #000}
 #bewijs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
 #bewijs span{background:#fff;color:var(--tekst);font-size:13px;font-weight:700;padding:5px 10px;border-radius:99px}
@@ -735,22 +731,8 @@ const uitLink = sleutel => {
 };
 const van = uitLink('van'), voor = uitLink('voor'), stil = uitLink('beeld');
 if (van) {
-  // Doorgestuurde link: de naam van de afzender wordt groot uitgetypt, daarna de zin. De naam is de herkenning.
-  const kop = $('kop'), wie = document.createElement('span'), zin = document.createElement('span'), streep = document.createElement('i');
-  const NAAM = van.toUpperCase(), ZIN = 'wil met jou op het strand gaan werken deze zomer.';
-  kop.textContent = ''; kop.className = 'typ'; wie.className = 'wie' + (NAAM.length > 8 ? ' lang' : ''); streep.className = 'streep';
-  kop.setAttribute('aria-label', `${van} ${ZIN}`);
-  kop.append(wie, zin, streep);
-  if (rustig || uitLink('beeld')) { wie.textContent = NAAM; zin.textContent = ZIN; streep.remove(); }
-  else {
-    let i = 0, j = 0;
-    const typ = () => {
-      if (i < NAAM.length) { wie.textContent = NAAM.slice(0, ++i); setTimeout(typ, i === NAAM.length ? 450 : 120); }
-      else if (j < ZIN.length) { zin.textContent = ZIN.slice(0, ++j); setTimeout(typ, 34); }
-    };
-    setTimeout(typ, 500);
-  }
-  $('regel').textContent = (voor ? `Hoi ${voor}. ` : '') + '30 seconden. Geen cv.';
+  $('kop').textContent = voor ? `Hoi ${voor}.` : 'Kom je ook?';
+  $('regel').textContent = `${van} wil met jou bij ${ZAAK.naam} beginnen.`;
   st.vrienden.push({ naam: van, bron: true });
   if (voor) $('i-naam').value = voor + ' ';
 }
