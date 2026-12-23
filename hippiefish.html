@@ -132,6 +132,9 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 @keyframes stempel{0%{opacity:0;transform:scale(1.4) rotate(-7deg)}55%{opacity:1;transform:scale(.96) rotate(1.5deg)}100%{transform:rotate(-1.5deg)}}
 #kaart .knop{margin-top:0}
 #delen{display:flex;flex-direction:column;gap:8px}
+#delen .rij{display:flex;align-items:center;gap:8px}
+#delen .rij b{flex:0 0 5.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#delen .rij .knop{flex:1;min-height:48px;padding:6px 4px;font-size:16px}
 #gedeeld{margin:0;justify-content:center}
 .vrienden.klaar button::after{content:"  ✓";opacity:1}
 #meer{display:flex;gap:8px}
@@ -689,16 +692,34 @@ async function maakKaart(voor) {        // voor: de kaart op naam van één vrie
 // Delen gaat per persoon: elke vriend(in) een eigen knop, met een kaart en bericht op naam. De telefoon staat één
 // deelactie per tik toe. Wie gehad is wordt een vinkje; zijn ze allemaal geweest, dan kun je er nog meer opgeven.
 let algemeenGedeeld = false;
+const COMPUTER = !matchMedia('(pointer: coarse)').matches;       // geen aanraakscherm: laptop of desktop
 function tekenDelen() {
   const open = nieuw().filter(v => !v.gedeeld), gehad = nieuw().filter(v => v.gedeeld);
   const knop = (tekst, v) => { const b = document.createElement('button'); b.className = 'knop'; b.textContent = tekst; b.onclick = () => deel(v); return b; };
-  $('delen').replaceChildren(...(nieuw().length ? open.map(v => knop(`Deel met ${voor1(v.naam)}`, v)) : [knop('Deel je kaart', null)]));
+  // Op een computer is het deelmenu van het systeem onbruikbaar (vage opties, geen WhatsApp of mail): eigen knoppen
+  const rij = v => {
+    const d = document.createElement('div'); d.className = 'rij';
+    const n = document.createElement('b'); n.textContent = v ? voor1(v.naam) : 'Deel'; d.append(n);
+    [['WhatsApp', 'wa'], ['Mail', 'mail'], ['Kopieer', 'kopie']].forEach(([t, k]) => { const b = document.createElement('button'); b.className = 'knop'; b.textContent = t; b.onclick = () => deel(v, k); d.append(b); });
+    return d;
+  };
+  const maak = COMPUTER ? rij : v => knop(v ? `Deel met ${voor1(v.naam)}` : 'Deel je kaart', v);
+  $('delen').replaceChildren(...(nieuw().length ? open.map(maak) : [maak(null)]));
   $('gedeeld').replaceChildren(...gehad.map(v => { const b = document.createElement('button'); b.type = 'button'; b.textContent = voor1(v.naam); b.onclick = () => deel(v); return b; }));
   $('meer').hidden = !(nieuw().length ? !open.length : algemeenGedeeld);
   open.forEach(async v => { if (!v.kaart) v.kaart = await maakKaart(v); });      // vooraf maken: delen moet direct op de tik volgen
 }
-async function deel(v) {
+async function deel(v, kanaal) {
   klank.stap(); tril(20);
+  if (kanaal) {                       // computer: WhatsApp Web, mail of kopiëren. De kaart zelf gaat hier niet mee.
+    try {
+      if (kanaal === 'wa') window.open(wa(v), '_blank', 'noopener');
+      else if (kanaal === 'mail') location.href = `mailto:?subject=${encodeURIComponent('Werken op het strand bij ' + ZAAK.naam + '?')}&body=${encodeURIComponent(bericht(v))}`;
+      else { await navigator.clipboard.writeText(bericht(v)); $('gezegd').textContent = 'Bericht gekopieerd. Plak het waar je wilt.'; }
+    } catch (e) { return; }
+    if (v) v.gedeeld = true; else algemeenGedeeld = true;
+    tekenDelen(); return;
+  }
   const blob = v ? v.kaart || kaartBlob : kaartBlob;
   const bestand = blob && new File([blob], `${ZAAK.id}-${st.voornaam || 'kaart'}.jpg`, { type: 'image/jpeg' });
   try {
