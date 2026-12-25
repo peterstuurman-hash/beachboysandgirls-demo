@@ -138,9 +138,9 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 #gedeeld{margin:0;justify-content:center}
 #deelvraag{margin:0;text-align:center;font-weight:700;font-size:18px}
 .vrienden.klaar button::after{content:"  ✓";opacity:1}
-#meer{display:flex;gap:8px}
-#meer .veld{flex:1;min-width:0;margin:0}
-#meer .knop{width:auto;min-height:0;padding:8px 18px;color:#fff;border-color:#fff9}
+#meer{display:flex;flex-direction:column;gap:8px}
+#meer .veld{margin:0;height:52px}
+#zonder{margin:0 auto}
 #gezegd{text-align:center;font-size:14px}
 #gezegd:empty{display:none}
 
@@ -268,13 +268,14 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 
   <section class="scherm" id="kaart">
     <div id="plaat"></div>
-    <p id="deelvraag" hidden></p>
+    <p id="deelvraag"></p>
     <div id="delen"></div>
     <div class="vrienden klaar" id="gedeeld"></div>
-    <form id="meer" hidden>
-      <input class="veld" id="i-meer" autocapitalize="words" autocomplete="off" enterkeyhint="done" placeholder="Nog een vriend(in)?">
-      <button class="knop licht">Erbij</button>
+    <form id="meer">
+      <input class="veld" id="i-meer" autocapitalize="words" autocomplete="off" enterkeyhint="send" placeholder="Voornaam van je vriend(in)">
+      <button class="knop" id="meer-knop" hidden></button>
     </form>
+    <button class="link" id="zonder" type="button">Deel zonder naam</button>
     <div id="gezegd"></div>
   </section>
 </div>
@@ -830,12 +831,16 @@ function tekenDelen() {
     [['WhatsApp', 'wa'], ['Mail', 'mail'], ['Kopieer', 'kopie']].forEach(([t, k]) => { const b = document.createElement('button'); b.className = 'knop'; b.textContent = t; b.onclick = () => deel(v, k); d.append(b); });
     return d;
   };
-  const maak = COMPUTER ? rij : v => knop(v ? `Deel met ${voor1(v.naam)}` : 'Deel met een vriend(in)', v);
-  $('deelvraag').hidden = nieuw().length > 0 && !open.length;       // iedereen gehad: geen regel meer
-  $('deelvraag').textContent = open.length ? `${st.voornaam}, deel dit met ${namen(open)}` : `${st.voornaam}, met wie wil jij aan de slag bij ${ZAAK.naam}?`;
-  $('delen').replaceChildren(...(nieuw().length ? open.map(maak) : [maak(null)]));
+  const maak = COMPUTER ? rij : v => knop(`Deel met ${voor1(v.naam)}`, v);
+  // Eén vast blok voor iedereen: wie nog te delen is als knop, daaronder altijd het veld voor de volgende naam.
+  // Zo kan ook wie bij "met wie" niemand opgaf op naam delen, zonder terug te hoeven.
+  const geen = !nieuw().length;
+  $('deelvraag').textContent = open.length ? `${st.voornaam}, deel dit met ${namen(open)}`
+    : geen ? `${st.voornaam}, met wie wil je ${ZAAK.werk ? 'bij ' + ZAAK.naam : 'op het strand'} werken?` : 'Met wie nog meer?';
+  $('delen').replaceChildren(...open.map(maak), ...(COMPUTER && geen ? [rij(null)] : []));
+  $('zonder').hidden = COMPUTER;
+  meerKnop();
   $('gedeeld').replaceChildren(...gehad.map(v => { const b = document.createElement('button'); b.type = 'button'; b.textContent = voor1(v.naam); b.onclick = () => deel(v); return b; }));
-  $('meer').hidden = !(nieuw().length ? !open.length : algemeenGedeeld);
   open.forEach(async v => { if (!v.kaart) v.kaart = await maakKaart(v); });      // vooraf maken: delen moet direct op de tik volgen
 }
 async function deel(v, kanaal) {
@@ -860,14 +865,33 @@ async function deel(v, kanaal) {
   klank.pop(nieuw().filter(x => x.gedeeld).length);
   tekenDelen();
 }
+// Een naam erbij aan het eind: typen en meteen delen. De kaart op die naam wordt al gemaakt terwijl je typt, want
+// delen moet direct op de tik volgen. Is hij nog niet klaar, dan gaat de gewone kaart mee.
+let concept = null, conceptKlok = 0;
+const meerNaam = () => $('i-meer').value.trim().replace(/\s+/g, ' ').replace(/^./, c => c.toUpperCase());
+function meerKnop() {
+  const n = meerNaam();
+  $('meer-knop').hidden = n.length < 2;
+  $('meer-knop').textContent = COMPUTER ? `${voor1(n)} erbij` : `Deel met ${voor1(n)}`;
+}
+$('i-meer').addEventListener('input', () => {
+  meerKnop(); clearTimeout(conceptKlok);
+  const n = meerNaam();
+  if (n.length < 2 || COMPUTER) return;
+  conceptKlok = setTimeout(async () => { const k = await maakKaart({ naam: n }); if (meerNaam() === n) concept = { naam: n, kaart: k }; }, 350);
+});
 $('meer').onsubmit = e => {
   e.preventDefault();
-  const naam = $('i-meer').value.trim().replace(/\s+/g, ' ').replace(/^./, c => c.toUpperCase());
+  const naam = meerNaam();
   if (naam.length < 2) return;
-  st.vrienden.push({ naam }); $('i-meer').value = ''; $('i-meer').blur();
-  klank.pop(st.vrienden.length); tril([30, 40, 50]);
+  const v = { naam, kaart: concept && concept.naam === naam ? concept.kaart : null };
+  concept = null; clearTimeout(conceptKlok);
+  st.vrienden.push(v); $('i-meer').value = ''; $('i-meer').blur();
+  if (COMPUTER) { klank.pop(st.vrienden.length); tril([30, 40, 50]); }
+  else deel(v);                    // telefoon: het deelmenu opent meteen; afgebroken = de knop "Deel met ..." blijft staan
   tekenDelen();
 };
+$('zonder').onclick = () => deel(null);
 
 // Een veld dat focus krijgt mag de schermen nooit wegschuiven
 $('app').addEventListener('scroll', () => { $('app').scrollTop = 0; });
