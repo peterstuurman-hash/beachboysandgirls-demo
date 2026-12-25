@@ -677,7 +677,7 @@ $('samen').querySelector('form').onsubmit = e => {
   else if ($('i-vriend').value.trim() && !voegToe($('i-vriend').value)) return;        // een getypte naam gaat mee
   meldAan();
 };
-// De aanmelding: naam, geboortedatum, nummer, de zaak en de voornamen van de vrienden (ook van wie de link stuurde).
+// De aanmelding: naam, geboortedatum, nummer, de zaak en de voornamen van de vrienden die je zelf opgaf.
 // Het e-mailadres gaat alleen mee als het is ingevuld. Weigert de server, dan staat zijn melding op het scherm.
 async function meldAan() {
   if (bezig || st.verstuurd) return;
@@ -901,8 +901,9 @@ $('meer').onsubmit = e => {
 $('app').addEventListener('scroll', () => { $('app').scrollTop = 0; });
 
 // ---------- Begin ----------
-// Wie via een gedeelde link komt (#van=Peter&voor=Indy) wordt bij naam begroet; de afzender staat al klaar
-// bij "met wie", en je eigen voornaam staat al in het naamveld.
+// Wie via een gedeelde link komt (#van=Peter&voor=Indy) wordt bij naam begroet en je eigen voornaam staat al in het
+// naamveld. De afzender staat níét vooraf bij "met wie" of op de kaart: dat was een keuze die je niet zelf maakte.
+// Dat je via hem of haar kwam, gaat apart mee met de aanmelding (via, viaNaam).
 const uitLink = sleutel => {
   try { return decodeURIComponent((location.hash.match(new RegExp(sleutel + '=([^&]+)')) || [])[1] || '').replace(/[^\p{L} '\-]/gu, '').trim().slice(0, 30); }
   catch (e) { return ''; }
@@ -912,7 +913,6 @@ const viaId = (location.hash.match(/[#&]via=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}
 if (van) {
   $('kop').textContent = voor ? `Hoi ${voor}.` : 'Kom je ook?';
   $('regel').textContent = `${van} wil met jou bij ${ZAAK.naam} beginnen.`;
-  st.vrienden.push({ naam: van, bron: true });
   if (voor) $('i-naam').value = voor + ' ';
 }
 if (/[#&]wachtlijst/.test(location.hash)) zetWachtlijst();
