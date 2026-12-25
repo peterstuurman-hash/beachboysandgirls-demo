@@ -262,7 +262,6 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
   <section class="scherm" id="ditdat">
     <div class="rij"><h2 class="ondertitel"></h2><span id="teller"></span></div>
     <div class="paar" id="paar"></div>
-    <button class="link" data-naar="kaart">Sla over</button>
   </section>
 
   <section class="scherm" id="kaart">
@@ -804,16 +803,13 @@ async function maakKaart(voor) {        // voor: de kaart op naam van één vrie
   x.font = `600 58px ${LETTER}`;
   x.fillText(typeZin(), B / 2, 1580);
   const lijst = voor ? [voor] : nieuw();
-  const wie = lijst.length ? `${namen(lijst)}, ${lijst.length > 1 ? 'doen jullie' : 'doe je'} mee?`
-    : st.vrienden.length ? `samen met ${namen(st.vrienden)}` : 'Wie doet er mee?';
+  const wie = lijst.length ? `${namen(lijst)}, ${lijst.length > 1 ? 'doen jullie' : 'doe je'} mee?` : '';     // nog niemand: geen regel, de vraag staat onder de kaart
   x.fillStyle = '#fff';
   if (wie) {
     let m = 62; x.font = `700 ${m}px ${LETTER}`;
     while (x.measureText(wie).width > B - 120 && m > 36) { m -= 4; x.font = `700 ${m}px ${LETTER}`; }
     x.fillText(wie, B / 2, 1710);
   }
-  x.font = `600 34px ${LETTER}`; x.globalAlpha = .75;
-  x.fillText(ZAAK.merk || 'beachboysandgirls', B / 2, 1874); x.globalAlpha = 1;
   if (voor) { try { return await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)); } catch (e) { return null; } }
   const im = new Image(); im.alt = 'Jouw kaart';
   try { kaartBlob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)); im.src = URL.createObjectURL(kaartBlob); }
@@ -840,8 +836,8 @@ function tekenDelen() {
   // Eén ding tegelijk. Staat er nog iemand klaar, dan alleen de knop om met die te delen. Pas als iedereen gehad is
   // (of als er bij "met wie" niemand is opgegeven) staat er het veld voor een volgende naam.
   const geen = !nieuw().length;
-  $('deelvraag').textContent = open.length ? `${st.voornaam}, deel dit met ${namen(open)}`
-    : geen ? `${st.voornaam}, met wie wil je ${ZAAK.werk ? 'bij ' + ZAAK.naam : 'op het strand'} werken?` : 'Met wie nog meer?';
+  $('deelvraag').hidden = open.length > 0;        // staan er knoppen "Deel met ...", dan zeggen die het al
+  $('deelvraag').textContent = geen ? `${st.voornaam}, met wie wil je ${ZAAK.werk ? 'bij ' + ZAAK.naam : 'op het strand'} werken?` : 'Met wie nog meer?';
   $('delen').replaceChildren(...open.map(maak));
   $('meer').hidden = open.length > 0;
   meerKnop();
