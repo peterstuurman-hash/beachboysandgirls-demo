@@ -607,7 +607,7 @@ $('mail').querySelector('form').onsubmit = e => {
 };
 
 // ---------- 4 Met wie: alleen een voornaam. De vriend(in) meldt zichzelf aan via de link. ----------
-const WERK = ZAAK.werk || 'werken op het strand bij';      // de zin in het bericht aan een vriend(in)
+const WERK = ZAAK.werk || 'werken op het strand bij';      // voor het onderwerp van de mail aan een vriend(in)
 const voor1 = n => n.trim().split(' ')[0];
 const namen = lijst => { const n = lijst.map(v => voor1(v.naam)); return n.length > 1 ? n.slice(0, -1).join(', ') + ' en ' + n[n.length - 1] : n.join(''); };
 const nieuw = () => st.vrienden.filter(v => !v.bron);          // zonder degene die jou de link stuurde
@@ -616,7 +616,7 @@ const nieuw = () => st.vrienden.filter(v => !v.bron);          // zonder degene 
 // aanmelding van je vriend(in) bewaard wordt via wie die kwam.
 const basis = location.protocol.startsWith('http') ? location.origin + location.pathname : ZAAK.link;
 const link = v => basis + '#van=' + encodeURIComponent(st.voornaam) + (v ? '&voor=' + encodeURIComponent(voor1(v.naam)) : '') + (st.id ? '&via=' + st.id : '');
-const bericht = v => `Heee${v ? ' ' + voor1(v.naam) : ''},\nIk ga ${WERK} ${ZAAK.naam}. Doe jij ook mee? Dan werken we gezellig samen!\nGroetjes, ${st.voornaam}\n\n${link(v)}`;
+const bericht = v => `Heee${v ? ' ' + voor1(v.naam) : ''},\nIk heb me aangemeld bij ${ZAAK.naam}. Doe jij ook mee? Dan werken we gezellig samen!\nGroetjes, ${st.voornaam}\n\n${link(v)}`;
 const wa = v => `https://wa.me/?text=${encodeURIComponent(bericht(v))}`;
 const MAX_SAMEN = 3;            // per keer; na het delen kun je er weer bij zetten
 function voegToe(naam) {
