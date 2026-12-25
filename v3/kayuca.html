@@ -134,7 +134,7 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 #delen{display:flex;flex-direction:column;gap:8px}
 #delen .rij{display:flex;align-items:center;gap:8px}
 #delen .rij b{flex:0 0 5.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-#delen .rij .knop{flex:1;min-height:40px;padding:4px;font-size:15px;border-radius:12px}
+#delen .rij .knop{flex:1;min-height:40px;padding:4px 2px;font-size:15px;border-radius:12px;white-space:nowrap}
 #gedeeld{margin:0;justify-content:center}
 #deelvraag{margin:0;text-align:center;font-weight:700;font-size:18px}
 .vrienden.klaar button::after{content:"  ✓";opacity:1}
@@ -829,7 +829,7 @@ function tekenDelen() {
     const d = document.createElement('div'); d.className = 'rij';
     // De naam voor de rij alleen als er meer rijen zijn; bij één vriend staat hij al in de regel erboven.
     if (open.length > 1) { const n = document.createElement('b'); n.textContent = voor1(v.naam); d.append(n); }
-    [['WhatsApp', 'wa'], ['Kopieer link', 'kopie']].forEach(([t, k]) => { const b = document.createElement('button'); b.className = 'knop'; b.textContent = t; b.onclick = () => deel(v, k); d.append(b); });
+    [['WhatsApp', 'wa'], ['Mail', 'mail'], ['Kopieer link', 'kopie']].forEach(([t, k]) => { const b = document.createElement('button'); b.className = 'knop'; b.textContent = t; b.onclick = () => deel(v, k); d.append(b); });
     return d;
   };
   const maak = COMPUTER ? rij : v => knop(`Deel met ${voor1(v.naam)}`, v);
@@ -846,9 +846,10 @@ function tekenDelen() {
 }
 async function deel(v, kanaal) {
   klank.stap(); tril(20);
-  if (kanaal) {                       // computer: WhatsApp Web of de link kopiëren. De kaart zelf gaat hier niet mee.
+  if (kanaal) {                       // computer: WhatsApp Web, mail of de link kopiëren. De kaart zelf gaat hier niet mee.
     try {
       if (kanaal === 'wa') window.open(wa(v), '_blank', 'noopener');
+      else if (kanaal === 'mail') location.href = `mailto:?subject=${encodeURIComponent(WERK.replace(/^./, c => c.toUpperCase()) + ' ' + ZAAK.naam + '?')}&body=${encodeURIComponent(bericht(v))}`;
       else { await navigator.clipboard.writeText(link(v)); $('gezegd').textContent = 'Link gekopieerd. Plak hem waar je wilt.'; }
     } catch (e) { return; }
     if (v) v.gedeeld = true; else algemeenGedeeld = true;
@@ -867,6 +868,7 @@ async function deel(v, kanaal) {
 }
 // Een naam erbij aan het eind: typen en meteen delen. De kaart op die naam wordt al gemaakt terwijl je typt, want
 // delen moet direct op de tik volgen. Is hij nog niet klaar, dan gaat de gewone kaart mee.
+const WERK = ZAAK.werk || 'werken op het strand bij';      // voor het onderwerp van de mail aan een vriend(in)
 let concept = null, conceptKlok = 0;
 const meerNaam = () => $('i-meer').value.trim().replace(/\s+/g, ' ').replace(/^./, c => c.toUpperCase());
 function meerKnop() {
