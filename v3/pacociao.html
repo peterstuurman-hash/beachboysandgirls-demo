@@ -232,7 +232,15 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
     <h2 class="ondertitel"></h2>
     <div class="box">
       <p>Je aanmelding is verstuurd. <span id="binnen-tekst"></span></p>
-      <button class="knop" data-naar="ditdat">Wie ben jij bij Paco Ciao?</button>
+      <button class="knop" data-naar="kwis">Verder</button>
+    </div>
+  </section>
+
+  <section class="scherm" id="kwis">
+    <h2 class="ondertitel heftig"></h2>
+    <div class="box">
+      <p>Zes keer kiezen. Dan krijg je je kaart.</p>
+      <button class="knop" data-naar="ditdat">Start</button>
     </div>
   </section>
 
@@ -292,7 +300,7 @@ const TYPES = ZAAK.types || { '00': 'de motor achter de bar', '01': 'het hart va
 const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 const COMPUTER = !matchMedia('(pointer: coarse)').matches;       // geen aanraakscherm: laptop of desktop
 // E-mail vragen we alleen op een computer, en ook daar mag het leeg blijven: op een telefoon typt niemand dat in.
-const BALK = ['naam','jarig','nummer', ...(COMPUTER ? ['mail'] : []), 'samen','binnen','ditdat','kaart'];
+const BALK = ['naam','jarig','nummer', ...(COMPUTER ? ['mail'] : []), 'samen','binnen','kwis','ditdat','kaart'];
 const werkwoord = ZAAK.contact === 'appen' ? 'appen' : 'bellen';
 // De kop per scherm, als ondertitel op de video
 const KOP = {
@@ -302,6 +310,7 @@ const KOP = {
   mail: () => 'En je e-mailadres? Mag, hoeft niet.',
   samen: () => st.vrienden.length ? 'MET WIE NOG MEER?' : 'Met wie wil je samen starten?',
   binnen: () => `Gelukt, ${st.voornaam}!`,     // kort tussenscherm: de aanmelding is verstuurd
+  kwis: () => `Wie ben jij\nbij ${ZAAK.naam}?`,     // eigen shot: de start van dit-of-dat
   ditdat: () => 'Dit of dat?',
   wacht: () => 'Momenteel wachtlijst.',
   wachtklaar: () => `Je staat op de lijst, ${st.voornaam}.`,
@@ -414,6 +423,7 @@ async function adres(src) {       // ingebouwde video (data:) speelt op een iPho
 clip.addEventListener('playing', () => clip.classList.add('aan'));
 async function achtergrond(id) {
   if (id === 'samen' && st.vrienden.length && ZAAK.beelden.samen2) id = 'samen2';     // na de eerste naam een feller beeld
+  if (id === 'kwis' && !ZAAK.beelden.kwis) id = 'samen';     // geen eigen beeld voor de start van de kwis: dat van 'met wie'
   id = { wacht: 'naam', wachtklaar: 'binnen' }[id] || id;     // de wachtlijst leent het beeld van naam en van binnen
   const naam = ZAAK.beelden[id], m = M[naam];
   if (!m) { clip.pause(); return; }
@@ -486,7 +496,7 @@ const OPEN = {
   ditdat: () => { st.paar = 0; st.keuzes = []; tekenPaar(); },
   binnen: () => {       // de aanmelding is verstuurd, en wat er daarna gebeurt
     klank.binnen();
-    $('binnen-tekst').textContent = st.jong ? 'Je staat op onze lijst. We houden contact tot je mag beginnen.' : `We ${werkwoord} je meestal binnen een paar dagen.`;
+    $('binnen-tekst').textContent = st.jong ? 'Je staat op onze lijst.' : `We ${werkwoord} je meestal binnen een paar dagen.`;
   },
   kaart: maakKaart,
 };
