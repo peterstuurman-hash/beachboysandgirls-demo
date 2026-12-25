@@ -130,17 +130,16 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 #plaat{flex:1;min-height:0;display:flex;justify-content:center}
 #plaat img{height:100%;max-width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:20px;box-shadow:0 12px 40px #000a;animation:stempel .5s cubic-bezier(.2,1.2,.4,1) both}
 @keyframes stempel{0%{opacity:0;transform:scale(1.4) rotate(-7deg)}55%{opacity:1;transform:scale(.96) rotate(1.5deg)}100%{transform:rotate(-1.5deg)}}
-#kaart .knop{margin-top:0}
+#kaart .knop{margin-top:0;min-height:48px;font-size:17px;border-radius:15px}
 #delen{display:flex;flex-direction:column;gap:8px}
 #delen .rij{display:flex;align-items:center;gap:8px}
 #delen .rij b{flex:0 0 5.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
-#delen .rij .knop{flex:1;min-height:48px;padding:6px 4px;font-size:16px}
+#delen .rij .knop{flex:1;min-height:40px;padding:4px;font-size:15px;border-radius:12px}
 #gedeeld{margin:0;justify-content:center}
 #deelvraag{margin:0;text-align:center;font-weight:700;font-size:18px}
 .vrienden.klaar button::after{content:"  ✓";opacity:1}
 #meer{display:flex;flex-direction:column;gap:8px}
-#meer .veld{margin:0;height:52px}
-#zonder{margin:0 auto}
+#meer .veld{margin:0;height:48px;font-size:19px;border-radius:15px}
 #gezegd{text-align:center;font-size:14px}
 #gezegd:empty{display:none}
 
@@ -275,7 +274,6 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
       <input class="veld" id="i-meer" autocapitalize="words" autocomplete="off" enterkeyhint="send" placeholder="Voornaam van je vriend(in)">
       <button class="knop" id="meer-knop" hidden></button>
     </form>
-    <button class="link" id="zonder" type="button">Deel zonder naam</button>
     <div id="gezegd"></div>
   </section>
 </div>
@@ -332,6 +330,13 @@ const BPM = 110, STAP = 60 / BPM / 4;
 let ac = null, master, beatBus, ruisBuf, geluidAan = true, niveau = 0, stapNr = 0, volgende = 0;
 let muziek = ASSETS.muziek ? 'laden' : 'uit', BEATVOL = .42;
 const muziekData = ASSETS.muziek ? new Promise(ok => addEventListener('load', ok, { once: true })).then(() => fetch(ASSETS.muziek)).then(a => a.arrayBuffer()) : null;   // pas ophalen als de pagina er staat
+// Het nummer wordt al uitgepakt vóór de eerste tik (dat kost op een telefoon ongeveer een seconde), zodat het bij
+// "Start" meteen speelt. Lukt dat vooraf niet, dan pas bij de tik, zoals voorheen.
+const muziekKlaar = muziekData ? muziekData.then(d => {
+  const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!O) return { ruw: d };
+  return new Promise((ok, nok) => new O(2, 44100, 44100).decodeAudioData(d.slice(0), ok, nok)).then(buf => ({ buf }), () => ({ ruw: d }));
+}) : null;
 function audioStart() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
@@ -340,7 +345,7 @@ function audioStart() {
   rem.threshold.value = -12; rem.knee.value = 6; rem.ratio.value = 14; rem.attack.value = .003; rem.release.value = .15;
   master.connect(rem).connect(ac.destination);
   beatBus = ac.createGain(); beatBus.gain.value = BEATVOL; beatBus.connect(master);
-  if (muziekData) muziekData.then(d => new Promise((ok, nok) => ac.decodeAudioData(d, ok, nok))).then(buf => {
+  if (muziekKlaar) muziekKlaar.then(m => m.buf || new Promise((ok, nok) => ac.decodeAudioData(m.ruw, ok, nok))).then(buf => {
     const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(beatBus);
     BEATVOL = .8; beatBus.gain.setTargetAtTime(BEATVOL, ac.currentTime, .3); s.start(); muziek = 'aan';
   }).catch(() => { muziek = 'uit'; });
@@ -616,7 +621,6 @@ $('mail').querySelector('form').onsubmit = e => {
 };
 
 // ---------- 4 Met wie: alleen een voornaam. De vriend(in) meldt zichzelf aan via de link. ----------
-const WERK = ZAAK.werk || 'werken op het strand bij';      // voor het onderwerp van de mail aan een vriend(in)
 const voor1 = n => n.trim().split(' ')[0];
 const namen = lijst => { const n = lijst.map(v => voor1(v.naam)); return n.length > 1 ? n.slice(0, -1).join(', ') + ' en ' + n[n.length - 1] : n.join(''); };
 const nieuw = () => st.vrienden.filter(v => !v.bron);          // zonder degene die jou de link stuurde
@@ -827,29 +831,29 @@ function tekenDelen() {
   // Op een computer is het deelmenu van het systeem onbruikbaar (vage opties, geen WhatsApp of mail): eigen knoppen
   const rij = v => {
     const d = document.createElement('div'); d.className = 'rij';
-    const n = document.createElement('b'); n.textContent = v ? voor1(v.naam) : 'Deel'; d.append(n);
-    [['WhatsApp', 'wa'], ['Mail', 'mail'], ['Kopieer', 'kopie']].forEach(([t, k]) => { const b = document.createElement('button'); b.className = 'knop'; b.textContent = t; b.onclick = () => deel(v, k); d.append(b); });
+    // De naam voor de rij alleen als er meer rijen zijn; bij één vriend staat hij al in de regel erboven.
+    if (open.length > 1) { const n = document.createElement('b'); n.textContent = voor1(v.naam); d.append(n); }
+    [['WhatsApp', 'wa'], ['Kopieer link', 'kopie']].forEach(([t, k]) => { const b = document.createElement('button'); b.className = 'knop'; b.textContent = t; b.onclick = () => deel(v, k); d.append(b); });
     return d;
   };
   const maak = COMPUTER ? rij : v => knop(`Deel met ${voor1(v.naam)}`, v);
-  // Eén vast blok voor iedereen: wie nog te delen is als knop, daaronder altijd het veld voor de volgende naam.
-  // Zo kan ook wie bij "met wie" niemand opgaf op naam delen, zonder terug te hoeven.
+  // Eén ding tegelijk. Staat er nog iemand klaar, dan alleen de knop om met die te delen. Pas als iedereen gehad is
+  // (of als er bij "met wie" niemand is opgegeven) staat er het veld voor een volgende naam.
   const geen = !nieuw().length;
   $('deelvraag').textContent = open.length ? `${st.voornaam}, deel dit met ${namen(open)}`
     : geen ? `${st.voornaam}, met wie wil je ${ZAAK.werk ? 'bij ' + ZAAK.naam : 'op het strand'} werken?` : 'Met wie nog meer?';
-  $('delen').replaceChildren(...open.map(maak), ...(COMPUTER && geen ? [rij(null)] : []));
-  $('zonder').hidden = COMPUTER;
+  $('delen').replaceChildren(...open.map(maak));
+  $('meer').hidden = open.length > 0;
   meerKnop();
   $('gedeeld').replaceChildren(...gehad.map(v => { const b = document.createElement('button'); b.type = 'button'; b.textContent = voor1(v.naam); b.onclick = () => deel(v); return b; }));
   open.forEach(async v => { if (!v.kaart) v.kaart = await maakKaart(v); });      // vooraf maken: delen moet direct op de tik volgen
 }
 async function deel(v, kanaal) {
   klank.stap(); tril(20);
-  if (kanaal) {                       // computer: WhatsApp Web, mail of kopiëren. De kaart zelf gaat hier niet mee.
+  if (kanaal) {                       // computer: WhatsApp Web of de link kopiëren. De kaart zelf gaat hier niet mee.
     try {
       if (kanaal === 'wa') window.open(wa(v), '_blank', 'noopener');
-      else if (kanaal === 'mail') location.href = `mailto:?subject=${encodeURIComponent(WERK.replace(/^./, c => c.toUpperCase()) + ' ' + ZAAK.naam + '?')}&body=${encodeURIComponent(bericht(v))}`;
-      else { await navigator.clipboard.writeText(bericht(v)); $('gezegd').textContent = 'Bericht gekopieerd. Plak het waar je wilt.'; }
+      else { await navigator.clipboard.writeText(link(v)); $('gezegd').textContent = 'Link gekopieerd. Plak hem waar je wilt.'; }
     } catch (e) { return; }
     if (v) v.gedeeld = true; else algemeenGedeeld = true;
     tekenDelen(); return;
@@ -891,7 +895,7 @@ $('meer').onsubmit = e => {
   else deel(v);                    // telefoon: het deelmenu opent meteen; afgebroken = de knop "Deel met ..." blijft staan
   tekenDelen();
 };
-$('zonder').onclick = () => deel(null);
+
 
 // Een veld dat focus krijgt mag de schermen nooit wegschuiven
 $('app').addEventListener('scroll', () => { $('app').scrollTop = 0; });
