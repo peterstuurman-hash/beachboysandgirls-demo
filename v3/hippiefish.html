@@ -135,8 +135,10 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 #delen .rij{display:flex;align-items:center;gap:8px}
 #delen .rij b{flex:0 0 5.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 #delen .rij .knop{flex:1;min-height:40px;padding:4px 2px;font-size:15px;border-radius:12px;white-space:nowrap}
-#gedeeld{margin:0;justify-content:center}
+#gedeeld{margin:0;justify-content:flex-start}
+#gedeeld[hidden]{display:none}
 #deelvraag{margin:0;text-align:center;font-weight:700;font-size:18px}
+#deelvraag.groot{font-size:27px;margin:4px 0}
 .vrienden.klaar button::after{content:"  ✓";opacity:1}
 #meer{display:flex;flex-direction:column;gap:8px}
 #meer .veld{margin:0;height:48px;font-size:19px;border-radius:15px}
@@ -266,9 +268,9 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 
   <section class="scherm" id="kaart">
     <div id="plaat"></div>
+    <div class="vrienden klaar" id="gedeeld" hidden></div>
     <p id="deelvraag"></p>
     <div id="delen"></div>
-    <div class="vrienden klaar" id="gedeeld"></div>
     <form id="meer">
       <input class="veld" id="i-meer" autocapitalize="words" autocomplete="off" enterkeyhint="send" placeholder="Voornaam van je vriend(in)">
       <button class="knop" id="meer-knop" hidden></button>
@@ -758,7 +760,8 @@ function typeZin() { return klaarMetKiezen() ? TYPES['' + st.keuzes[2] + st.keuz
 function laad(src) { return new Promise((ok, nok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = nok; i.src = src; }); }
 const tint = naam => getComputedStyle(document.documentElement).getPropertyValue('--' + naam).trim();
 function rond(x, l, b, w, h, r) { x.beginPath(); x.moveTo(l + r, b); x.arcTo(l + w, b, l + w, b + h, r); x.arcTo(l + w, b + h, l, b + h, r); x.arcTo(l, b + h, l, b, r); x.arcTo(l, b, l + w, b, r); x.closePath(); }
-async function maakKaart(voor) {        // voor: de kaart op naam van één vriend(in), zonder hem te tonen
+let kaartNamen = null;                  // welke namen er nu op de getoonde kaart staan
+async function maakKaart(voor, opnieuw) {        // voor: de kaart op naam van één vriend(in), zonder hem te tonen. opnieuw: stil bijwerken
   const B = 1080, Hh = 1920, c = document.createElement('canvas'); c.width = B; c.height = Hh;
   const x = c.getContext('2d'), klaar = klaarMetKiezen();
   const LETTER = getComputedStyle(document.body).fontFamily, KOPL = 'Kop, Georgia, serif';
@@ -802,7 +805,8 @@ async function maakKaart(voor) {        // voor: de kaart op naam van één vrie
   x.fillText(st.voornaam || 'Jij', B / 2, 1490);
   x.font = `600 58px ${LETTER}`;
   x.fillText(typeZin(), B / 2, 1580);
-  const lijst = voor ? [voor] : nieuw();
+  const lijst = voor ? [voor] : nieuw().filter(v => !v.gedeeld);     // op het scherm alleen wie nog niet gehad is
+  if (!voor) kaartNamen = lijst.map(v => v.naam).join('|');
   const wie = lijst.length ? `${namen(lijst)}, ${lijst.length > 1 ? 'doen jullie' : 'doe je'} mee?` : '';     // nog niemand: geen regel, de vraag staat onder de kaart
   x.fillStyle = '#fff';
   if (wie) {
@@ -814,6 +818,8 @@ async function maakKaart(voor) {        // voor: de kaart op naam van één vrie
   const im = new Image(); im.alt = 'Jouw kaart';
   try { kaartBlob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)); im.src = URL.createObjectURL(kaartBlob); }
   catch (e) { kaartBlob = null; im.src = beeld ? beeld.poster : c.toDataURL('image/jpeg', .9); }       // geopend als los bestand: de kaart is dan niet te delen
+  const oud = $('plaat').querySelector('img');
+  if (opnieuw && oud) { oud.src = im.src; return; }       // zelfde kaart, andere regel: niet opnieuw laten landen
   $('plaat').replaceChildren(im);
   setTimeout(() => { klank.stempel(); tril(50); }, rustig ? 0 : 230);
   tekenDelen();
@@ -836,6 +842,9 @@ function tekenDelen() {
   // Eén ding tegelijk. Staat er nog iemand klaar, dan alleen de knop om met die te delen. Pas als iedereen gehad is
   // (of als er bij "met wie" niemand is opgegeven) staat er het veld voor een volgende naam.
   const geen = !nieuw().length;
+  if (kaartNamen !== null && kaartNamen !== open.map(v => v.naam).join('|')) maakKaart(null, true);     // wie gehad is gaat van de kaart af
+  $('gedeeld').hidden = !gehad.length;
+  $('deelvraag').classList.toggle('groot', !geen);
   $('deelvraag').hidden = open.length > 0;        // staan er knoppen "Deel met ...", dan zeggen die het al
   $('deelvraag').textContent = geen ? `${st.voornaam}, met wie wil je ${ZAAK.werk ? 'bij ' + ZAAK.naam : 'op het strand'} werken?` : 'Met wie nog meer?';
   $('delen').replaceChildren(...open.map(maak));
