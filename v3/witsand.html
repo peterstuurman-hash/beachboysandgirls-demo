@@ -24,10 +24,6 @@ button{cursor:pointer;border:0;background:none;padding:0}
 
 /* De telefoon: op een groot scherm een staande kolom in het midden */
 #app{position:relative;height:100dvh;max-width:460px;margin:0 auto;overflow:hidden;overflow:clip;background:#111}
-/* Het startscherm is een rustig vlak in de donkere kleur van de zaak: beeld en muziek beginnen pas na "Start" */
-#app.rust{background:var(--tekst)}
-#achter{transition:opacity .5s}
-#app.rust #achter{opacity:0}
 
 /* Achtergrond: een poster, met daaroverheen de clip zodra die speelt. Donker alleen onderin. */
 #achter,#achter img,#achter video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -81,7 +77,7 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 #start{justify-content:space-between;padding-top:calc(76px + env(safe-area-inset-top));text-align:center}
 .logo{display:block;margin:0 auto;height:auto;width:auto;max-height:clamp(110px,34vw,170px);max-width:74vw;filter:brightness(0) invert(1) drop-shadow(0 2px 10px #0006)}
 #seizoen{display:inline-block;background:var(--accent);color:var(--accent-tekst);font-weight:800;font-size:17px;padding:6px 14px;border-radius:10px;margin-bottom:10px;animation:woord .3s .1s both}
-#kop{font-size:clamp(52px,16vw,74px)}
+#kop{font-size:clamp(52px,16vw,74px);text-shadow:0 2px 22px #000a}
 #regel{font-size:18px;font-weight:600;margin:10px 0 0;text-shadow:0 1px 12px #000}
 #bewijs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
 #bewijs span{background:#fff;color:var(--tekst);font-size:13px;font-weight:700;padding:5px 10px;border-radius:99px}
@@ -417,7 +413,6 @@ async function adres(src) {       // ingebouwde video (data:) speelt op een iPho
 }
 clip.addEventListener('playing', () => clip.classList.add('aan'));
 async function achtergrond(id) {
-  if (id === 'start') { clip.pause(); return; }      // rustig vlak, geen beeld
   if (id === 'samen' && st.vrienden.length && ZAAK.beelden.samen2) id = 'samen2';     // na de eerste naam een feller beeld
   id = { wacht: 'naam', wachtklaar: 'binnen' }[id] || id;     // de wachtlijst leent het beeld van naam en van binnen
   const naam = ZAAK.beelden[id], m = M[naam];
@@ -454,7 +449,6 @@ function toon(id) {
   if (oud !== nieuw) { oud.classList.remove('aan'); oud.classList.add('weg'); setTimeout(() => oud.classList.remove('weg'), 400); }
   nieuw.classList.add('aan');
   nu = id;
-  $('app').classList.toggle('rust', id === 'start');
   const i = BALK.indexOf(id);
   [...$('strepen').children].forEach((s, n) => { s.classList.toggle('vol', n < i); s.classList.toggle('nu', n === i); });
   niveau = id === 'start' ? 0 : Math.max(1, Math.min(5, i + 1));
