@@ -143,7 +143,6 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
 #meer .knop{width:auto;min-height:0;padding:8px 18px;color:#fff;border-color:#fff9}
 #gezegd{text-align:center;font-size:14px}
 #gezegd:empty{display:none}
-#slot{margin:2px 0 0;text-align:center;font-size:15px}
 
 /* Minder beweging: alleen vervagen */
 @media (prefers-reduced-motion:reduce){
@@ -232,7 +231,7 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
   <section class="scherm" id="binnen">
     <h2 class="ondertitel"></h2>
     <div class="box">
-      <p>Je aanmelding is verstuurd.</p>
+      <p>Je aanmelding is verstuurd. <span id="binnen-tekst"></span></p>
       <button class="knop" data-naar="ditdat">Wie ben jij bij Ubuntu?</button>
     </div>
   </section>
@@ -269,7 +268,6 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
       <button class="knop licht">Erbij</button>
     </form>
     <div id="gezegd"></div>
-    <p id="slot"></p>
   </section>
 </div>
 
@@ -303,7 +301,7 @@ const KOP = {
   nummer: () => `Op welk nummer ${werkwoord} we je?`,
   mail: () => 'En je e-mailadres? Mag, hoeft niet.',
   samen: () => st.vrienden.length ? 'MET WIE NOG MEER?' : 'Met wie wil je samen starten?',
-  binnen: () => `Gelukt, ${st.voornaam}!`,     // kort tussenscherm: de aanmelding is verstuurd; het afscheid staat onder de kaart
+  binnen: () => `Gelukt, ${st.voornaam}!`,     // kort tussenscherm: de aanmelding is verstuurd
   ditdat: () => 'Dit of dat?',
   wacht: () => 'Momenteel wachtlijst.',
   wachtklaar: () => `Je staat op de lijst, ${st.voornaam}.`,
@@ -486,12 +484,11 @@ const OPEN = {
   jarig: wielenKlaar,
   samen: tekenVrienden,
   ditdat: () => { st.paar = 0; st.keuzes = []; tekenPaar(); },
-  binnen: () => klank.binnen(),
-  // Wat er hierna gebeurt staat helemaal aan het eind, onder de kaart
-  kaart: () => {
-    $('slot').textContent = st.jong ? 'Je staat op onze lijst. We houden contact tot je mag beginnen.' : `We ${werkwoord} je meestal binnen een paar dagen.`;
-    maakKaart();
+  binnen: () => {       // de aanmelding is verstuurd, en wat er daarna gebeurt
+    klank.binnen();
+    $('binnen-tekst').textContent = st.jong ? 'Je staat op onze lijst. We houden contact tot je mag beginnen.' : `We ${werkwoord} je meestal binnen een paar dagen.`;
   },
+  kaart: maakKaart,
 };
 
 // ---------- 0 Start: de eerste tik zet ook het geluid aan ----------
