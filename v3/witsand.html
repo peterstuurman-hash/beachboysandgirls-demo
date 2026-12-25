@@ -230,6 +230,14 @@ p{margin:0 0 12px;font-size:17px;line-height:1.35}
     </form>
   </section>
 
+  <section class="scherm" id="binnen">
+    <h2 class="ondertitel"></h2>
+    <div class="box">
+      <p>Je aanmelding is verstuurd.</p>
+      <button class="knop" data-naar="ditdat">Wie ben jij bij Witsand?</button>
+    </div>
+  </section>
+
   <section class="scherm" id="wacht">
     <h2 class="ondertitel"></h2>
     <form class="box">
@@ -287,7 +295,7 @@ const TYPES = ZAAK.types || { '00': 'de motor achter de bar', '01': 'het hart va
 const MAANDEN = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
 const COMPUTER = !matchMedia('(pointer: coarse)').matches;       // geen aanraakscherm: laptop of desktop
 // E-mail vragen we alleen op een computer, en ook daar mag het leeg blijven: op een telefoon typt niemand dat in.
-const BALK = ['naam','jarig','nummer', ...(COMPUTER ? ['mail'] : []), 'samen','ditdat','kaart'];
+const BALK = ['naam','jarig','nummer', ...(COMPUTER ? ['mail'] : []), 'samen','binnen','ditdat','kaart'];
 const werkwoord = ZAAK.contact === 'appen' ? 'appen' : 'bellen';
 // De kop per scherm, als ondertitel op de video
 const KOP = {
@@ -296,6 +304,7 @@ const KOP = {
   nummer: () => `Op welk nummer ${werkwoord} we je?`,
   mail: () => 'En je e-mailadres? Mag, hoeft niet.',
   samen: () => st.vrienden.length ? 'MET WIE NOG MEER?' : 'Met wie wil je samen starten?',
+  binnen: () => `Gelukt, ${st.voornaam}!`,     // kort tussenscherm: de aanmelding is verstuurd; het afscheid staat onder de kaart
   ditdat: () => 'Dit of dat?',
   wacht: () => 'Momenteel wachtlijst.',
   wachtklaar: () => `Je staat op de lijst, ${st.voornaam}.`,
@@ -461,7 +470,7 @@ function ga(id) {
 addEventListener('popstate', e => {
   let id = (e.state && e.state.id) || 'start';
   if (id === 'groet') id = 'naam';
-  if (st.verstuurd && ['naam', 'jarig', 'nummer', 'mail', 'samen'].includes(id)) id = 'ditdat';
+  if (st.verstuurd && ['naam', 'jarig', 'nummer', 'mail', 'samen'].includes(id)) id = 'binnen';
   if (st.verstuurd && id === 'wacht') id = 'wachtklaar';
   toon(id);
 });
@@ -478,6 +487,7 @@ const OPEN = {
   jarig: wielenKlaar,
   samen: tekenVrienden,
   ditdat: () => { st.paar = 0; st.keuzes = []; tekenPaar(); },
+  binnen: () => klank.binnen(),
   // Het afscheid staat helemaal aan het eind, onder de kaart
   kaart: () => {
     $('slot').firstElementChild.textContent = st.jong ? `Je bent er vroeg bij, ${st.voornaam}.` : `${st.voornaam}, we spreken je snel!`;
@@ -685,8 +695,8 @@ async function meldAan() {
   st.verstuurd = true;
   fout('samen', '');
   document.activeElement.blur();
-  klank.binnen(); tril(60);
-  ga('ditdat');           // meteen het spel in; het afscheid staat onder de kaart
+  tril(60);
+  ga('binnen');
 }
 
 // ---------- 5 Dit of dat ----------
